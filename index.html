@@ -1135,12 +1135,12 @@ const OPTS = (d) => ({
   ins: [['none', t('iNone')], ['basic', t('iBasic')], ['full', t('iFull')]]
 });
 const CALC_LABEL = { get: 'getThere', stay: 'stay', food: 'food', local: 'local', act: 'act', ins: 'ins' };
-function calcControls(prefix, d) {
+function calcControls(prefix, d, only) {
   const c = S.c, O = OPTS(d);
   return `<div class="calc">
     <label>${esc(t('days'))}<input id="${prefix}days" type="number" min="1" max="90" value="${c.days}" inputmode="numeric"></label>
     <label>${esc(t('pax'))}<input id="${prefix}pax" type="number" min="1" max="12" value="${c.pax}" inputmode="numeric"></label>
-  </div>${CK.map(k => `<div class="cgrp"><h4>${esc(t(CALC_LABEL[k]))}</h4>${checkGroup(prefix + k, O[k], c[k])}</div>`).join('')}`;
+  </div>${only ? '' : CK.map(k => `<div class="cgrp"><h4>${esc(t(CALC_LABEL[k]))}</h4>${checkGroup(prefix + k, O[k], c[k])}</div>`).join('')}`;
 }
 const openSecs = new Set(store.get('openCats', []));
 function cat(key, title, body) {
@@ -1342,7 +1342,7 @@ function openDetail(id, keepScroll) {
  <div class="bkgrid">${bk.map(([k, l, n, u]) => `<a class="bkbtn${(k === 'rent' && (d.car === 1 || d.car === 2) && !ownCar()) || (k === 'dircar' && ownCar() && rd) ? ' hl' : ''}" href="${esc(u)}" target="_blank" rel="noopener"><small>${esc(l)} ·</small>${esc(n)} ↗</a>`).join('')}</div>
  <p class="meta">${esc(t('bookNote'))} ${esc(t('dates'))}: ${dt.a} → ${dt.b}${fh ? ` · ✈ ${fmtH(fh)}${distTo(d) > 7500 ? ' (' + t('stopLikely') + ')' : ''}` : ''}</p>
  <p class="gh">${esc(t('official'))}</p><ul class="offl">${off.map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a></li>`).join('')}</ul></section>
-<section><h3 class="sh">${esc(t('dBudget'))}</h3>${calcControls('d_', d)}
+<section><h3 class="sh">${esc(t('dBudget'))}</h3>${calcControls('d_', d, true)}
  <div class="cost"><table class="btable"><tbody>${row('bGet', P.get)}${row('bStay', P.stay)}${row('bFood', P.food)}${row('bLocal', P.local)}${row('bAct', P.act)}${row('bIns', P.ins)}${P.entry[1] ? row('bEntry', P.entry) : ''}</tbody><tfoot><tr><th>${esc(t('total'))}</th><td>${moneyR([b.lo, b.hi])}</td></tr><tr><th>${esc(t('perPerson'))}</th><td>${moneyR(b.pp)}</td></tr></tfoot></table></div>
  ${ownCar() && !rd ? `<p class="note">${esc(t('noDrive'))} ${esc(o.n)}.</p>` : ''}${effC('food').length === 1 && effC('food')[0] === 'menu' ? `<p class="meta">${es ? 'Comida calculada con restaurantes de menú del día (o el equivalente local a mediodía).' : 'Food is based on set-menu (menú del día) restaurants or the local lunchtime equivalent.'}</p>` : ''}<p class="meta">${esc(t('budgetNote'))}</p></section>
 <section><h3 class="sh">${esc(t('dMove'))}</h3>
