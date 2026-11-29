@@ -872,7 +872,7 @@ Object.assign(TX.es, {
   footer: 'Datos orientativos para titulares de pasaporte español: clima medio histórico y riesgos recurrentes, no previsiones. Comprueba siempre los requisitos y avisos oficiales antes de reservar.',
   maec: 'Recomendaciones de viaje de Exteriores', edition: (s, r, n) => `Datos: ${s} · revisados el ${r} · próxima actualización: ${n}`,
   seasonNote: (m, s) => `Viajas en <b>${m}</b> · ${s} en el hemisferio norte (al revés en el sur)`,
-  fHint: 'Abre cada categoría y elige lo que quieras. Los resultados se actualizan al momento.', gTrip: 'Tu viaje y presupuesto', gFilt: 'Filtros de destino',
+  fHint: 'Abre cada categoría (o pulsa «Mostrar todo») y elige lo que quieras. Los resultados se actualizan al momento.', gTrip: 'Tu viaje y presupuesto', gFilt: 'Filtros de destino',
   fNone: 'Sin filtros: se muestran todos los destinos.', fAct: n => n === 1 ? '1 filtro activo' : `${n} filtros activos`, show: n => n === 1 ? 'Ver 1 destino' : `Ver ${n} destinos`,
   ideal: 'Ideal en este mes', hi: 'Máx.', rd: 'Días lluvia', fl: 'Vuelo', drv: 'En coche', bud: 'Gasto',
   noHz: 'Sin riesgos de temporada este mes', more: 'Clima, riesgos y detalles', tempRow: '°C máx.', rainRow: 'Lluvia', riskRow: 'Riesgo',
@@ -892,7 +892,7 @@ Object.assign(TX.en, {
   footer: 'Guidance for Spanish passport holders: historical average climate and recurring hazards, not forecasts. Always check official requirements and advisories before booking.',
   maec: "Spain's travel advice", edition: (s, r, n) => `Data: ${s} · reviewed ${r} · next update: ${n}`,
   seasonNote: (m, s) => `Travelling in <b>${m}</b> · ${s} in the northern hemisphere (reversed in the south)`,
-  fHint: 'Open each category and pick what you like. Results update instantly.', gTrip: 'Your trip & budget', gFilt: 'Destination filters',
+  fHint: 'Open each category (or tap “Expand all”) and pick what you like. Results update instantly.', gTrip: 'Your trip & budget', gFilt: 'Destination filters',
   fNone: 'No filters: showing every destination.', fAct: n => n === 1 ? '1 active filter' : `${n} active filters`, show: n => n === 1 ? 'Show 1 destination' : `Show ${n} destinations`,
   ideal: 'Ideal this month', hi: 'High', rd: 'Rain days', fl: 'Flight', drv: 'By car', bud: 'Spend',
   noHz: 'No seasonal hazards this month', more: 'Climate, risks & details', tempRow: '°C high', rainRow: 'Rain', riskRow: 'Risk',
@@ -977,7 +977,7 @@ function applyLang() {
   $$('[data-t]').forEach(el => { const v = t(el.dataset.t); if (typeof v === 'string') el.textContent = v; });
   $$('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); });
   $('#l-es').setAttribute('aria-pressed', S.lang === 'es'); $('#l-en').setAttribute('aria-pressed', S.lang === 'en');
-  renderMonths(); renderSort(); renderOrigin(); renderFilters(); renderList(); renderNews(); renderFooter();
+  renderMonths(); renderSort(); renderOrigin(); renderFilters(); updExp(); renderList(); renderNews(); renderFooter();
   if (currentDetail) openDetail(currentDetail, true);
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -1142,15 +1142,16 @@ function calcControls(prefix, d, only) {
     <label>${esc(t('pax'))}<input id="${prefix}pax" type="number" min="1" max="12" value="${c.pax}" inputmode="numeric"></label>
   </div>${only ? '' : CK.map(k => `<div class="cgrp"><h4>${esc(t(CALC_LABEL[k]))}</h4>${checkGroup(prefix + k, O[k], c[k])}</div>`).join('')}`;
 }
-const openSecs = new Set(store.get('openCats', []));
+const openSecs = new Set();
 function cat(key, title, body) {
   return `<details class="cat" data-k="${key}"${openSecs.has(key) ? ' open' : ''}><summary><span class="ct">${esc(title)}</span><span class="cv"></span></summary><div class="f">${body}</div></details>`;
 }
+function updExp() { const b = $('#expAll'); if (!b) return; const all = $$('details.cat', $('#fBody')).every(x => x.open); b.textContent = S.lang === 'es' ? (all ? 'Colapsar todo' : 'Mostrar todo') : (all ? 'Collapse all' : 'Expand all'); b.setAttribute('aria-expanded', all); }
 function renderFilters() {
   const f = S.f, es = S.lang === 'es', c = S.c, O = OPTS();
   const obj = (grp) => Object.entries(L[grp][S.lang]);
   const tripHint = `<p class="hint">${es ? 'Con «Tren o autobús» o «Coche propio» solo se muestran los destinos a los que se puede llegar por tierra desde tu ciudad.' : 'With “Train or bus” or “Own car”, only destinations reachable overland from your city are shown.'}</p>`;
-  $('#fBody').innerHTML = `<h3 class="grp">${esc(t('gTrip'))}</h3><div class="cats">` + [
+  $('#fBody').innerHTML = `<button type="button" id="expAll" class="allbtn expall"></button><h3 class="grp">${esc(t('gTrip'))}</h3><div class="cats">` + [
     cat('days', t('days'), `<input id="c_days" type="number" min="1" max="90" value="${c.days}" inputmode="numeric" aria-label="${esc(t('days'))}">`),
     cat('pax', t('pax'), `<input id="c_pax" type="number" min="1" max="12" value="${c.pax}" inputmode="numeric" aria-label="${esc(t('pax'))}">`),
     ...CK.map(k => cat(k, t(CALC_LABEL[k]), checkGroup('c_' + k, O[k], c[k]) + (k === 'get' ? tripHint : '')))
@@ -1397,7 +1398,7 @@ function sendSuggest(e) {
 }
 
 /* ---------- events ---------- */
-const resetAll = () => { S.f = cleanF({}); S.c.get = ['eco']; save(); renderFilters(); renderList(); };
+const resetAll = () => { S.f = cleanF({}); S.c.get = ['eco']; save(); renderFilters(); updExp(); renderList(); };
 /* overlays take a history entry, so the Android back button (and browser back) closes them */
 const ovStack = [];
 function ovPush(kind, url) { try { history.pushState({ dn: kind }, '', url || location.href); ovStack.push(kind); } catch (e) { } }
@@ -1426,7 +1427,7 @@ function bind() {
   $('#sort').addEventListener('change', e => { S.sort = e.target.value; save(); renderList(); });
   const og = $('#origin');
   makeCombo('origin');
-  const openF = () => { renderFilters(); if ($('#fDlg').hidden) ovPush('#fDlg'); $('#fDlg').hidden = false; document.body.classList.add('lock'); $('#fClose').focus(); };
+  const openF = () => { openSecs.clear(); renderFilters(); updExp(); if ($('#fDlg').hidden) ovPush('#fDlg'); $('#fDlg').hidden = false; document.body.classList.add('lock'); $('#fClose').focus(); };
   const closeF = () => ovClose('#fDlg', () => ovNow('#fDlg'));
   $('#fBtn').addEventListener('click', openF);
   $('#fClose').addEventListener('click', closeF); $('#showN').addEventListener('click', closeF);
@@ -1441,7 +1442,8 @@ function bind() {
     const P = $('#fBody'), box = $$(`input[name="${b.dataset.all}"]`, P), on = !box.every(x => x.checked);
     box.forEach(x => { x.checked = on; }); syncAll(P); readFilters(); save(); updBud(P); renderList();
   });
-  $('#fBody').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; e.target.open ? openSecs.add(k) : openSecs.delete(k); store.set('openCats', [...openSecs]); }, true);
+  $('#fBody').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; e.target.open ? openSecs.add(k) : openSecs.delete(k); updExp(); }, true);
+  $('#fBody').addEventListener('click', e => { if (!e.target.closest('#expAll')) return; const d = $$('details.cat', $('#fBody')), on = !d.every(x => x.open); d.forEach(x => { x.open = on; }); updExp(); });
   $('#fClear').addEventListener('click', resetAll); $('#fReset').addEventListener('click', resetAll);
   document.addEventListener('click', e => {
     if (e.target.id === 'clearInline') { S.q = ''; $('#q').value = ''; resetAll(); return; }
