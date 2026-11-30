@@ -215,7 +215,7 @@ details.cat>.f{padding:0 16px 16px}
 .tlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .tlist li{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:15px}
 .mode{flex:none;min-width:84px;text-align:center;border-radius:999px;padding:2px 8px;font:600 13px Fredoka,sans-serif;color:#fff;background:#5b6b7f}
-.m-metro,.m-tram{background:#2a6fb8}.m-train{background:#6d1a2a}.m-bus{background:#2f8f57}.m-ride{background:#c98a00}.m-ferry{background:#1f8fb0}.m-flight{background:#5a4fcf}.m-car{background:#bf5b27}.m-tour{background:#8a5a2b}.m-walk{background:#5b6b7f}
+.m-metro,.m-tram{background:#2a6fb8}.m-train{background:#6d1a2a}.m-bus{background:#2f8f57}.m-ride{background:#c98a00}.m-ferry{background:#1f8fb0}.m-flight{background:#5a4fcf}.m-car{background:#bf5b27}.m-tour{background:#8a5a2b}.m-walk{background:#5b6b7f}.m-free{background:#1d7a46}
 .tlinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tlinks.big{margin-top:0}
 .tlink{display:inline-flex;align-items:center;min-height:32px;padding:2px 10px;border-radius:999px;border:1.5px solid var(--teal);color:var(--teal);font:600 13px Nunito,sans-serif;text-decoration:none;background:var(--card)}
 .tlink:hover{background:var(--teal);color:var(--onteal)}
@@ -771,6 +771,23 @@ const hazAllYear = d => Object.keys(d.hz).filter(k => d.hz[k].length === 12);
 const DOC_TIER = { dni: 0, pas: 1, eta: 2, ev: 3, voa: 3, vis: 4 };
 
 /* ---------- budget ---------- */
+/* free public transport. 2 = free for everyone (local public transport costs 0), 1 = free for overnight guests in part of the area, 0 = free only for residents (tourists pay) */
+const FREEPT = {
+  serbia: [2, 'Transporte público gratis para todos, también turistas, desde el 1 de enero de 2025: autobuses, tranvías, trolebuses y tren urbano BG Voz, sin billete. Desde el aeropuerto son gratis las líneas 600 (estación Beograd Centar) y 72 (Zeleni Venac), unos 45 min; el minibús exprés A1 y las líneas E se pagan aparte, en efectivo.',
+    'Public transport is free for everyone, tourists included, since 1 January 2025: buses, trams, trolleybuses and the BG Voz urban train, no ticket needed. From the airport, lines 600 (Beograd Centar station) and 72 (Zeleni Venac) are free, about 45 min; the A1 express minibus and E lines are paid separately, in cash.'],
+  luxemburgo: [2, 'Transporte público gratis en todo el país para todos, también turistas, desde el 1 de marzo de 2020: autobuses (incluidos los del aeropuerto), tranvía, funicular y trenes en segunda clase. Solo se paga la primera clase del tren.',
+    'Public transport is free nationwide for everyone, tourists included, since 1 March 2020: buses (airport buses too), tram, funicular and second-class trains. Only first class on trains is paid.'],
+  viena: [1, 'En Salzburgo, si duermes en la región, el alojamiento te da el Guest Mobility Ticket: transporte público gratis en todo el estado de Salzburgo (autobuses urbanos y regionales y trenes dentro del estado) desde mayo de 2025, financiado con una tasa de 0,50 € por persona y noche. En Viena el transporte se paga.',
+    'In Salzburg, if you stay overnight in the region, your accommodation gives you the Guest Mobility Ticket: free public transport throughout the state of Salzburg (city and regional buses and trains within the state) since May 2025, funded by a €0.50 per person per night fee. In Vienna you pay for transport.'],
+  alpes: [1, 'Si duermes en Interlaken, Berna, Basilea, Lausana, Montreux, Arosa o el Tesino, el alojamiento te da una tarjeta de huésped con transporte público local gratis. Los trenes de montaña (como el del Jungfraujoch) y los trenes entre ciudades se pagan.',
+    'If you stay overnight in Interlaken, Bern, Basel, Lausanne, Montreux, Arosa or Ticino, your accommodation gives you a guest card with free local public transport. Mountain railways (such as the Jungfraujoch line) and intercity trains are paid.'],
+  tallin: [0, 'El transporte público gratis de Tallin es solo para residentes empadronados; los turistas pagan billete (con tarjeta bancaria sin contacto o la tarjeta Ühiskaart).',
+    "Tallinn's free public transport is only for registered residents; tourists pay a fare (contactless bank card or the Ühiskaart card)."],
+  malta: [0, 'El transporte público gratis de Malta es solo para residentes con la tarjeta personal Tallinja; los turistas pagan billete o una tarjeta Explore.',
+    "Malta's free public transport is only for residents with a personal Tallinja card; tourists pay a fare or buy an Explore card."]
+};
+const freePT = d => (FREEPT[d.id] || [-1])[0] === 2;
+
 const OPTV = { get: ['eco', 'flex', 'ground', 'car'], stay: ['hostel', 'mid', 'high', 'flat'], food: ['street', 'menu', 'mid', 'high'], local: ['public', 'taxi', 'rental'], act: ['low', 'mid', 'high'], ins: ['none', 'basic', 'full'] };
 const effC = k => S.c[k].length ? S.c[k] : OPTV[k];
 const flying = () => effC('get').some(x => x === 'eco' || x === 'flex');
@@ -805,7 +822,7 @@ function budget(d, c = c1()) {
   }
   const stayN = { hostel: 22 * ci * p, mid: 75 * ci * rooms, high: 190 * ci * rooms, flat: 85 * ci * Math.ceil(p / 4) }[c.stay];
   const foodD = { street: 15, menu: 24, mid: 40, high: 85 }[c.food] * ci * p;
-  let localD = { public: 5 * ci * p, taxi: 22 * ci * Math.ceil(p / 3), rental: 45 * ci * Math.ceil(p / 5) + 10 }[c.local];
+  let localD = { public: freePT(d) ? 0 : 5 * ci * p, taxi: 22 * ci * Math.ceil(p / 3), rental: 45 * ci * Math.ceil(p / 5) + 10 }[c.local];
   if (c.get === 'car' && rd) localD = 12;
   const actD = { low: 8, mid: 22, high: 55 }[c.act] * ci * p;
   const far = k > 4000 ? 1.4 : 1;
@@ -1303,7 +1320,7 @@ function openDetail(id, keepScroll) {
     en: { tr: `Train from ${d.ap} airport to the centre: about ${d.tt} min.`, me: `Metro or light rail from ${d.ap}: about ${d.tt} min to the centre.`, bu: `Bus or shuttle from ${d.ap}: about ${d.tt} min. Taxis wait outside arrivals.`, tx: `Official taxi or ride-hailing from ${d.ap}: about ${d.tt} min. Agree or check the fare first.`, fe: `Fly to ${d.ap}, then a ferry of about ${d.tt} min.`, sb: `Fly to ${d.ap}, then a speedboat of about ${d.tt} min (arranged by your hotel).`, sp: `Fly to ${d.ap}, then a seaplane of about ${d.tt} min (daylight only; arranged by the resort).`, dr: `From ${d.ap} it's about ${d.tt} min by private transfer or rental car; there's hardly any public transport.` }
   }[S.lang][d.tm];
   const aroundTxt = [
-    es ? 'Muévete a pie, en transporte público y en taxi o VTC. Compra un abono de varios días si vas a usar mucho el transporte.' : 'Get around on foot, by public transport and by taxi or ride-hailing. Buy a multi-day pass if you will use transport a lot.',
+    freePT(d) ? (es ? 'Muévete a pie, en transporte público (gratis) y en taxi o VTC.' : 'Get around on foot, by public transport (free) and by taxi or ride-hailing.') : es ? 'Muévete a pie, en transporte público y en taxi o VTC. Compra un abono de varios días si vas a usar mucho el transporte.' : 'Get around on foot, by public transport and by taxi or ride-hailing. Buy a multi-day pass if you will use transport a lot.',
     es ? 'Hay autobuses entre los pueblos principales, pero con poca frecuencia. Un coche de alquiler unos días te da libertad para playas y miradores.' : 'Buses link the main towns but run infrequently. A rental car for a few days gives you freedom for beaches and viewpoints.',
     es ? 'Alquila coche (mejor reservado con antelación) o contrata excursiones con transporte incluido. Los taxis son caros para distancias largas.' : 'Rent a car (book ahead) or take tours with transport included. Taxis are expensive for long distances.',
     es ? 'Lo habitual es contratar conductor por días o un circuito con guía. Usa solo taxis oficiales o pedidos por app.' : 'The usual option is a driver by the day or a guided tour. Use only official taxis or app-booked rides.'
@@ -1348,7 +1365,7 @@ function openDetail(id, keepScroll) {
  ${ownCar() && !rd ? `<p class="note">${esc(t('noDrive'))} ${esc(o.n)}.</p>` : ''}${effC('food').length === 1 && effC('food')[0] === 'menu' ? `<p class="meta">${es ? 'Comida calculada con restaurantes de menú del día (o el equivalente local a mediodía).' : 'Food is based on set-menu (menú del día) restaurants or the local lunchtime equivalent.'}</p>` : ''}<p class="meta">${esc(t('budgetNote'))}</p></section>
 <section><h3 class="sh">${esc(t('dMove'))}</h3>
  <p class="gh">${esc(t('airport'))}</p><ul class="tlist"><li><span class="mode m-${TRMODE[d.tm]}">${esc(lab('tr', d.tm))}</span><span>${esc(trTxt)}</span></li></ul>
- <p class="gh">${esc(t('around'))}</p><ul class="tlist"><li><span class="mode m-${aroundMode}">${esc(lab('car', d.car))}</span><span>${esc(aroundTxt)}</span></li></ul>
+ <p class="gh">${esc(t('around'))}</p><ul class="tlist"><li><span class="mode m-${aroundMode}">${esc(lab('car', d.car))}</span><span>${esc(aroundTxt)}</span></li>${FREEPT[d.id] ? `<li><span class="mode ${FREEPT[d.id][0] ? 'm-free' : 'm-walk'}">${FREEPT[d.id][0] === 2 ? (es ? 'Gratis' : 'Free') : FREEPT[d.id][0] ? (es ? 'Gratis*' : 'Free*') : (es ? 'Ojo' : 'Note')}</span><span>${esc(FREEPT[d.id][es ? 1 : 2])}</span></li>` : ''}</ul>
  <p class="gh">${esc(t('trips'))}</p><ul class="tlist">${trips}</ul>
  <p class="gh">${esc(t('apps'))}</p><div class="tlinks big">${apps.map(([n, u]) => tl(n, u)).join('')}</div>
  ${companies.length ? `<p class="gh">${esc(t('companies'))}</p><div class="tlinks big">${companies.map(([n, u]) => tl(n, u)).join('')}</div>` : ''}
